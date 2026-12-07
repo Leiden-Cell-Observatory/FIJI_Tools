@@ -98,10 +98,6 @@
 			<type>pom</type>
 		</dependency>
 
-	<dependency>
-		<groupId>LeidenUnivFish</groupId>
-		<artifactId>LeidenUnivFish</artifactId>
-		<version>0.0.1-SNAPSHOT</version>
-	</dependency>
+
 	</dependencies>
 </project>

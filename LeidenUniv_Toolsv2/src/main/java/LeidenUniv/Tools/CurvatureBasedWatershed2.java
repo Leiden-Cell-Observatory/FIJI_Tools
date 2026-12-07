@@ -31,9 +31,9 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 		// this part is just for testing
 		System.out.println("starting");
 		ImageJ ij = new ImageJ();
-		ImagePlus imp = IJ.openImage("http://imagej.net/images/blobs.gif");
+		//ImagePlus imp = IJ.openImage("https://imagej.net/images/blobs.gif");
 		
-		
+		ImagePlus imp = IJ.openImage("C:\\Users\\Livia Rebello\\OneDrive\\Desktop\\Images test\\or.tif");
 		ImagePlus imp2 = new Duplicator().run(imp);
 		//#TODO add new image and test
 		imp.show();
@@ -83,7 +83,7 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	    if (imp != null) {
 	        ImageProcessor ip = imp.getProcessor();
 	        if (!ip.isBinary()) {
-	            IJ.error("8-bit binary image (0 and 255) required.");
+	            IJ.error("8-bit binary image (0 and 255) required."); 
 	            return;
 	        }
 	        ip.resetRoi();
@@ -190,7 +190,7 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 
 	                    // Find a lower intensity route using Dijkstra
 	                   // refinedPath = dijkstra(graph, path);
-	             //   }
+	             //  }
 	                
 	               
 	                
@@ -200,12 +200,25 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 
 	                System.out.println("Building graph for ROI " + (i + 1));
 
-	                if (!path.isEmpty()) {
-	                    double[][] graph = makeGraph(path, distanceIntensity);
+	               // if (!path.isEmpty()) {
+	               // if (!path.isEmpty() && path.get(path.size() - 1).equals(ps[1])) {
+	                   // double[][] graph = makeGraph(path, distanceIntensity);
+   
+	      // only build the graph if the greedy path actually reached Point 2
+	                if (!path.isEmpty() && path.get(path.size() - 1).equals(ps[1])) {
 
-	                    // Find a lower intensity route using Dijkstra
+	                    double[][] graph = makeGraph(path, distanceIntensity);
 	                    refinedPath = dijkstra(graph, path);
-	                }
+
+	                } else {
+
+	                    // don't run Dijkstra on an incomplete path, since its last pixel would be treated as the endpoint
+	                    System.out.println("Skipping Dijkstra: greedy path did not reach Point 2.");
+	                }      
+	                
+	                    // Find a lower intensity route using Dijkstra
+	                   // refinedPath = dijkstra(graph, path);
+	             //   }
 	                //start of visual diagnostic for points, delete later 18/11
 	                
 	             // Check if the points in the refined path are connected properly.
@@ -262,11 +275,13 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	                
 	                //end of visual diagnostic, delete later 18/11
 	                System.out.println("Number of points in path: " + path.size());
-	                
+	                imp.getProcessor().setColor(Color.BLACK);
+	         
 	                // Draw the traced path....this is the greedy one
-	                for (Point p : path) {
+	                imp.getProcessor().setColor(Color.BLACK);
+	               for (Point p : path) {
 	                    imp.getProcessor().drawDot(p.x, p.y);
-	                }
+	              }
 	           
 	                // Draw the refined path in blue for comparison....this is dijkstra
 	                //if (i == 26) {
@@ -293,9 +308,9 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	            }
 
 	            // Draw the selected points on the ROI
-	            for (int j = 0; j < ps.length; j++) {
-	                imp.getProcessor().drawDot(ps[j].x, ps[j].y);
-	            }
+	            //for (int j = 0; j < ps.length; j++) {
+	               // imp.getProcessor().drawDot(ps[j].x, ps[j].y);
+	            //}
 
 	            imp.show();
 	        }
@@ -303,8 +318,10 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	    }
 	    
 	    } 
-	    rt.show("Results");
-	    }
+	   
+	
+	rt.show("Results");}
+	    
 	
 		
 	
@@ -781,7 +798,9 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 
 	    return alpha;
 	}
-	public Point findNextPoint(Point current, Point previousPoint, Point end,
+	
+	//trying out changes, copy paste relavant chunks below for new code
+	/*public Point findNextPoint(Point current, Point previousPoint, Point end,
 	        double alpha, ImagePlus distanceIntensity, Roi roi, int cpNumber,
 	        ArrayList<Point> path) {
 		
@@ -805,7 +824,7 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	    double lowestValue = Double.MAX_VALUE;
 
 	 // Check three candidate pixels in the direction of the target
-	    double angleDifference = 45.0;
+	    double angleDifference = 90.0;
 	 
 
 	    for (int i = -1; i <= 1; i++) {
@@ -867,7 +886,108 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	      }
 	    }
 	    return bestPoint;
-	    }
+	    }*/
+	
+
+public Point findNextPoint(Point current, Point previousPoint, Point end,
+        double alpha, ImagePlus distanceIntensity, Roi roi, int cpNumber,
+        ArrayList<Point> path) {
+
+    ImageProcessor ip = distanceIntensity.getProcessor();
+
+    // print the current position and the target point so it is easier to follow the path in the console
+    System.out.println();
+    System.out.println("========== CP" + cpNumber + " ==========");
+    System.out.println("Current point: (" + current.x + ", " + current.y + ")");
+    System.out.println("Target Point 2: (" + end.x + ", " + end.y + ")");
+    System.out.println("Target inside ROI: " + roi.contains(end.x, end.y));
+
+    
+    // calculate the direction from the current point towards Point 2
+  // also calculate the current distance to Point 2 so we can check if the next pixel actually gets us closer
+    double targetAlpha = calculateAlpha(current, end);
+    double currentDistance = current.distance(end);
+
+          System.out.println("Direction towards target: " + targetAlpha);
+          System.out.println("Current distance to Point 2: " + currentDistance);
+          System.out.println("Checking three candidate pixels:");
+
+    Point bestPoint = null;
+    double lowestValue = Double.MAX_VALUE;
+
+    // check three possible directions around the direction towards Point 2
+    double angleDifference = 90.0;
+
+    for (int i = -1; i <= 1; i++) {
+
+        double direction = targetAlpha + (i * angleDifference);
+        double radians = Math.toRadians(direction);
+
+        int dx = (int) Math.round(Math.cos(radians));
+        int dy = (int) Math.round(Math.sin(radians));
+
+        int x = current.x + dx;
+        int y = current.y + dy;
+
+             System.out.println("Candidate " + (i + 2) + ": (" + x + ", " + y + ")"
+                + " | direction = " + direction);
+
+  // first check if the candidate is still inside the image
+        if (x < 0 || y < 0 || x >= ip.getWidth() || y >= ip.getHeight()) {
+            System.out.println("    Skipped: outside image");
+            continue;
+        }
+
+     // the path should stay inside the current ROI
+        if (!roi.contains(x, y)) {
+            System.out.println("    Skipped: outside ROI");
+            continue;
+      }
+
+        // don't go straight back to the previous pixel
+        if (previousPoint != null && x == previousPoint.x && y == previousPoint.y) {
+            System.out.println("    Skipped: previous point");
+            continue;
+        }
+           // if one of the candidates is already Point 2, we have reached the endpoint
+        if (x == end.x && y == end.y) {
+            System.out.println("    Point 2 reached!");
+            return new Point(end);
+       }
+
+        // don't visit pixels that are already part of the path, otherwise the path can go around in circles
+        if (path.contains(new Point(x, y))) {
+            System.out.println("    Skipped: already visited");
+            continue;
+        }
+
+   // check whether this candidate actually brings us closer to Point 2
+        double candidateDistance = new Point(x, y).distance(end);
+
+                 System.out.println("    Distance to Point 2: " + candidateDistance);
+
+        // skip candidates that move sideways or further away from the endpoint
+        if (candidateDistance >= currentDistance) {
+            System.out.println("    Skipped: does not move closer to Point 2");
+            continue;
+        }
+
+        // only compare the intensity of candidates that move closer to Point 2
+        double value = ip.getPixelValue(x, y);
+
+            System.out.println("    Pixel value: " + value);
+
+        // out of the remaining candidates, select the one with the lowest intensity
+        if (value < lowestValue) {
+            lowestValue = value;
+            bestPoint = new Point(x, y);
+        }
+    }
+
+    // return the selected pixel, or null if none of the candidates were suitable
+    return bestPoint;
+}
+
 	
 	public ArrayList<Point> connectPoints(
 	        Point start, Point end, double alpha,
@@ -889,7 +1009,7 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 
 	    Point currentPoint = new Point(start);
 	    path.add(currentPoint);
-//temp check to see if pt 2 pixles=======
+//temp check to see if pt 2 pixles=======// may be deleted 
 	 // Check the three pixels around Point 2
 	    System.out.println();
 	    System.out.println("Checking the three pixels around Point 2:");
@@ -914,7 +1034,7 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	                " | inside ROI: " + roi.contains(x, y));
 	    }
 	    
-	//tmp fix for pt 2 ends here
+	//tmp fix for pt 2 ends here // may be deleted
 	    
 	    // Mark the starting pixel as visited
 	  //  visited[currentPoint.x][currentPoint.y] = true;
@@ -992,8 +1112,8 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	            int dx = Math.abs(p1.x - p2.x);
 	            int dy = Math.abs(p1.y - p2.y);
 
-	            // Check horizontal vertical and diagonal neighbours
-	            if (dx <= 1 && dy <= 1 && (dx + dy > 0)) {
+	         // Check only horizontal and vertical neighbours
+	            if ((dx == 1 && dy == 0) || (dx == 0 && dy == 1)) {
 
 	                // Get the intensity values of both pixels
 	                double intensity1 = ip.getPixelValue(p1.x, p1.y);
