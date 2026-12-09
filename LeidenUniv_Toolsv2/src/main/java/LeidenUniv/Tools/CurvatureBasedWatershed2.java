@@ -215,7 +215,15 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 
 	                    // don't run Dijkstra on an incomplete path, since its last pixel would be treated as the endpoint
 	                    System.out.println("Skipping Dijkstra: greedy path did not reach Point 2.");
-	                }      
+	                }
+	                
+	             // Fill diagonal gaps in the path returned by Dijkstra.
+	                ArrayList<Point> fourConnectedPath = new ArrayList<Point>();
+
+	                if (!refinedPath.isEmpty()) {
+	                    fourConnectedPath = fillDiagonalGaps(
+	                            refinedPath, distanceIntensity, rs[i]);
+	                }
 	                
 	                    // Find a lower intensity route using Dijkstra
 	                   // refinedPath = dijkstra(graph, path);
@@ -232,15 +240,18 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	                    // if they are connected horizontally, vertically or diagonally.
 	                    System.out.println("Path from first point to last:");
 
-	                    for (int j = 0; j < refinedPath.size(); j++) {
-	                        Point p = refinedPath.get(j);
+	                   // for (int j = 0; j < refinedPath.size(); j++) {
+	                    for (int j = 0; j < fourConnectedPath.size(); j++) {
+	                        //Point p = refinedPath.get(j);
+	                    	Point p = fourConnectedPath.get(j);
 
 	                        System.out.println("Point " + j + ": x=" + p.x + " y=" + p.y);
 
 	                        // Check the distance between the current point and the previous one.
 	                        // This helps us see if there are any gaps in the path.
 	                        if (j > 0) {
-	                            Point previous = refinedPath.get(j - 1);
+	                           // Point previous = refinedPath.get(j - 1);
+	                        	Point previous = fourConnectedPath.get(j - 1);
 
 	                            double distance = Math.sqrt(
 	                                    Math.pow(p.x - previous.x, 2)
@@ -255,15 +266,19 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	                    // This lets us compare the order of the points from both ends.
 	                    System.out.println("Path from last point to first:");
 
-	                    for (int j = refinedPath.size() - 1; j >= 0; j--) {
-	                        Point p = refinedPath.get(j);
+	                    //for (int j = refinedPath.size() - 1; j >= 0; j--) {
+	                    for (int j = fourConnectedPath.size() - 1; j >= 0; j--) {
+	                        //Point p = refinedPath.get(j);
+	                    	Point p = fourConnectedPath.get(j);
 
 	                        System.out.println("Point " + j + ": x=" + p.x + " y=" + p.y);
 
 	                        // Check the distance between this point and the next one
 	                        // in the original path.
-	                        if (j < refinedPath.size() - 1) {
-	                            Point next = refinedPath.get(j + 1);
+	                       // if (j < refinedPath.size() - 1) {
+	                        if (j < fourConnectedPath.size() - 1) {
+	                            //Point next = refinedPath.get(j + 1);
+	                        	Point next = fourConnectedPath.get(j + 1);
 
 	                            double distance = Math.sqrt(
 	                                    Math.pow(p.x - next.x, 2)
@@ -288,7 +303,11 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	                //if (i == 26) {
 	                    imp.getProcessor().setColor(Color.BLUE);
 
-	                    for (Point p : refinedPath) {
+	                    //for (Point p : refinedPath) {
+	                    
+	                 // Draw the four connected path in blue.
+	                    for (Point p : fourConnectedPath) {
+	                    
 	                        imp.getProcessor().drawDot(p.x, p.y);
 	                    }
 	               // }
@@ -904,7 +923,8 @@ public Point findNextPoint(Point current, Point previousPoint, Point end,
     System.out.println("Target inside ROI: " + roi.contains(end.x, end.y));
 
     
-    // calculate the direction from the current point towards Point 2
+    
+    /* calculate the direction from the current point towards Point 2
   // also calculate the current distance to Point 2 so we can check if the next pixel actually gets us closer
     double targetAlpha = calculateAlpha(current, end);
     double currentDistance = current.distance(end);
@@ -931,7 +951,39 @@ public Point findNextPoint(Point current, Point previousPoint, Point end,
         int y = current.y + dy;
 
              System.out.println("Candidate " + (i + 2) + ": (" + x + ", " + y + ")"
-                + " | direction = " + direction);
+                + " | direction = " + direction);*/
+    
+ // Calculate the current distance to Point 2.
+ // We use this later to check whether a neighbouring pixel moves closer to the endpoint.
+       double currentDistance = current.distance(end);
+
+ System.out.println("Current distance to Point 2: " + currentDistance);
+ System.out.println("Checking eight neighbouring pixels:");
+
+       Point bestPoint = null;
+        double lowestValue = Double.MAX_VALUE;
+
+ // Store the coordinates of all eight pixels surrounding the current point.
+ // This allows us to check every immediate neighbour instead of selecting pixels based on an angle.
+ int[][] neighbours = {
+     {current.x - 1, current.y - 1},
+     {current.x,     current.y - 1},
+     {current.x + 1, current.y - 1},
+     {current.x - 1, current.y},
+     {current.x + 1, current.y},
+     {current.x - 1, current.y + 1},
+     {current.x,     current.y + 1},
+     {current.x + 1, current.y + 1}
+ };
+
+        // Go through each neighbouring pixel and check if it can be part of the path.
+         for (int[] neighbour : neighbours) {
+
+     // Get the x and y coordinates of the neighbouring pixel.
+     int x = neighbour[0];
+     int y = neighbour[1];
+
+     System.out.println("Checking neighbour: (" + x + ", " + y + ")");
 
   // first check if the candidate is still inside the image
         if (x < 0 || y < 0 || x >= ip.getWidth() || y >= ip.getHeight()) {
@@ -1114,7 +1166,10 @@ public Point findNextPoint(Point current, Point previousPoint, Point end,
 	            int dy = Math.abs(p1.y - p2.y);
 
 	         // Check only horizontal and vertical neighbours
-	            if ((dx == 1 && dy == 0) || (dx == 0 && dy == 1)) {
+	          //  if ((dx == 1 && dy == 0) || (dx == 0 && dy == 1)) {
+	            
+	         // Check horizontal, vertical and diagonal neighbours
+	            if (dx <= 1 && dy <= 1 && (dx + dy > 0)) {
 
 	                // Get the intensity values of both pixels
 	                double intensity1 = ip.getPixelValue(p1.x, p1.y);
@@ -1240,6 +1295,92 @@ public Point findNextPoint(Point current, Point previousPoint, Point end,
 
 	    return refinedPath;
 	}
+	
+
+public ArrayList<Point> fillDiagonalGaps(
+        ArrayList<Point> refinedPath,
+        ImagePlus distanceIntensity,
+        Roi roi) {
+
+    ArrayList<Point> connectedPath = new ArrayList<Point>();
+    ImageProcessor ip = distanceIntensity.getProcessor();
+
+    // If Dijkstra did not find a path, return an empty list.
+    if (refinedPath.isEmpty()) {
+        return connectedPath;
+    }
+
+    // Keep the first point of the Dijkstra path.
+    connectedPath.add(new Point(refinedPath.get(0)));
+
+    // Go through each pair of consecutive points in the refined path.
+    for (int i = 1; i < refinedPath.size(); i++) {
+
+        Point previous = refinedPath.get(i - 1);
+        Point current = refinedPath.get(i);
+
+        int dx = Math.abs(current.x - previous.x);
+        int dy = Math.abs(current.y - previous.y);
+
+        // Check whether the two points are connected diagonally.
+        if (dx == 1 && dy == 1) {
+
+            // There are two possible pixels that can fill the diagonal gap.
+            Point candidate1 = new Point(current.x, previous.y);
+            Point candidate2 = new Point(previous.x, current.y);
+
+            // Check whether each candidate pixel is inside the ROI.
+            boolean valid1 = roi.contains(candidate1.x, candidate1.y);
+            boolean valid2 = roi.contains(candidate2.x, candidate2.y);
+
+            Point selectedPoint = null;
+
+            // If both pixels are inside the ROI, compare their intensities.
+            if (valid1 && valid2) {
+
+                double intensity1 = ip.getPixelValue(candidate1.x, candidate1.y);
+                double intensity2 = ip.getPixelValue(candidate2.x, candidate2.y);
+
+                // Select the pixel with the lower intensity.
+                if (intensity1 <= intensity2) {
+                    selectedPoint = candidate1;
+                } else {
+                    selectedPoint = candidate2;
+                }
+
+            } else if (valid1) {
+
+                // If only the first candidate is inside the ROI, use it.
+                selectedPoint = candidate1;
+
+            } else if (valid2) {
+
+                // If only the second candidate is inside the ROI, use it.
+                selectedPoint = candidate2;
+
+            } else {
+
+                // Neither candidate is inside the ROI, so the gap cannot be filled.
+                System.out.println("Warning: No valid intermediate pixel between "
+                        + previous + " and " + current);
+            }
+
+            // Insert the selected pixel between the two diagonal points.
+            if (selectedPoint != null) {
+                connectedPath.add(selectedPoint);
+            }
+        }
+
+        // Keep the current point from the original Dijkstra path.
+        connectedPath.add(new Point(current));
+    }
+
+    System.out.println("Dijkstra path points: " + refinedPath.size());
+    System.out.println("Four-connected path points: " + connectedPath.size());
+
+    return connectedPath;
+}
+
 	
 	}// get variable angle for each point...
 //probably rewrite alpha, next oint conncet  points
