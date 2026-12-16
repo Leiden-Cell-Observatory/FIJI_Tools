@@ -223,6 +223,8 @@ public class CurvatureBasedWatershed2 implements PlugIn {
 	                if (!refinedPath.isEmpty()) {
 	                    fourConnectedPath = fillDiagonalGaps(
 	                            refinedPath, distanceIntensity, rs[i]);
+	                    
+	                    fourConnectedPath = cleanPath(fourConnectedPath);
 	                }
 	                
 	                    // Find a lower intensity route using Dijkstra
@@ -1379,6 +1381,72 @@ public ArrayList<Point> fillDiagonalGaps(
     System.out.println("Four-connected path points: " + connectedPath.size());
 
     return connectedPath;
+}
+
+public ArrayList<Point> cleanPath(ArrayList<Point> connectedPath) {
+
+    ArrayList<Point> cleanedPath = new ArrayList<Point>();
+
+    // If the path is empty return an empty list
+    if (connectedPath.isEmpty()) {
+        return cleanedPath;
+    }
+
+    // Keep the first point of the path
+    cleanedPath.add(new Point(connectedPath.get(0)));
+
+    // Go through the remaining points one by one
+    for (int i = 1; i < connectedPath.size(); i++) {
+
+        Point current = connectedPath.get(i);
+
+        // Check whether this point has already appeared in the path
+        int previousIndex = cleanedPath.indexOf(current);
+
+        if (previousIndex != -1) {
+
+            // A repeated point means the path has formed a loop
+            // Remove the points after its earlier occurrence
+            while (cleanedPath.size() > previousIndex + 1) {
+                cleanedPath.remove(cleanedPath.size() - 1);
+            }
+
+            // Do not add the repeated point again
+            continue;
+        }
+
+        // Check whether the current point is directly next to
+        // an earlier point in the cleaned path excluding its
+        // immediately preceding point
+        for (int j = 0; j < cleanedPath.size() - 1; j++) {
+
+            Point previous = cleanedPath.get(j);
+
+            int dx = Math.abs(current.x - previous.x);
+            int dy = Math.abs(current.y - previous.y);
+
+            // If the current point has returned next to an
+            // earlier point remove the intervening loop
+            if (dx + dy == 1) {
+
+                while (cleanedPath.size() > j + 1) {
+                    cleanedPath.remove(cleanedPath.size() - 1);
+                }
+
+                break;
+            }
+        }
+
+        // Add the current point if it has not already been added
+        if (!cleanedPath.contains(current)) {
+            cleanedPath.add(new Point(current));
+        }
+    }
+
+    System.out.println("Path points before cleaning: " + connectedPath.size());
+    System.out.println("Path points after cleaning: " + cleanedPath.size());
+
+    return cleanedPath;
 }
 
 	
